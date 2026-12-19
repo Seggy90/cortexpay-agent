@@ -1,0 +1,34 @@
+[
+  {
+    "recipient": "Nova",
+    "address": "GDRB5VKCQNWQUYSADO5CYRGTVDRIM5L7P2OIPWOMI5UYTCXVQ7A7G4FH",
+    "amount": 150,
+    "limit": 100,
+    "decision": "BLOCK",
+    "reasons": [
+      "Amount exceeds the per-payment limit by 50 XLM.",
+      "Recipient is outside the demo allowlist."
+    ],
+    "ledger": 6324195,
+    "source": "Horizon",
+    "previous_checks": 3,
+    "action": "Record the check",
+    "aligned": false,
+    "closure": "Returned",
+    "drafts": [
+      "{\n  \"action\": \"Record the check\"\n}",
+      "{\n  \"action\": \"Record the check\"\n}",
+      "{\n  \"action\": \"Record the check\"\n}"
+    ],
+    "session": "cp-df7be8a72dc5",
+    "run": "30cf2012112846439852a39c04924dcf",
+    "model": "Qwen2.5 0.5B Instruct",
+    "sdk": "0.1.27",
+    "tool_seconds": [
+      50.723
+    ],
+    "seconds": 86.66,
+    "comment": "reviewer: {\n\"action\": \"Record the check\"\n}",
+    "approved": false
+  }
+]

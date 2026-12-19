@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>CortexPay • Payment review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      max-width: 1150px;
+      margin: auto;
+      padding: 28px;
+      background: #f6f5fb;
+      color: #212040;
+      font: 16px system-ui;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    img {
+      vertical-align: middle;
+      margin-right: 10px;
+    }
+    header {
+      font-size: 23px;
+      letter-spacing: -1px;
+    }
+    small,
+    label {
+      font-size: 12px;
+      letter-spacing: 1.4px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    small {
+      color: #716b8b;
+    }
+    h1 {
+      font-size: 42px;
+      letter-spacing: -2px;
+      margin: 30px 0 6px;
+    }
+    p {
+      line-height: 1.5;
+      color: #605f76;
+      margin: 6px 0 22px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 38% 1fr;
+      gap: 20px;
+    }
+    section {
+      padding: 26px;
+      border: 1px solid #e6e4ef;
+      border-radius: 22px;
+      background: white;
+    }
+    select,
+    input,
+    button {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #dcd9ea;
+      background: white;
+      padding: 13px;
+      border-radius: 11px;
+      width: 100%;
+      margin: 7px 0 17px;
+    }
+    button {
+      background: #5941db;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      margin: 5px 0;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    article {
+      background: #212047;
+      color: white;
+      border-radius: 22px;
+      padding: 28px;
+      overflow-wrap: anywhere;
+    }
+    article p,
+    article small {
+      color: #cbc8ef;
+    }
+    article h2 {
+      font-size: 36px;
+      margin: 10px 0;
+      color: #c7ff90;
+    }
+    aside {
+      background: #353361;
+      border-radius: 13px;
+      padding: 16px;
+      margin: 14px 0;
+      line-height: 1.5;
+    }
+    #status {
+      margin: 8px 0 0;
+      font-size: 14px;
+    }
+    #log button {
+      background: white;
+      font: 15px system-ui;
+      color: inherit;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #log button:hover {
+      background: #e7e3ff;
+    }
+    a {
+      color: #6951ce;
+    }
+    article a {
+      color: #ded6ff;
+    }
+    #export {
+      background: none;
+      color: #5840d1;
+      width: auto;
+    }
+    #meta {
+      font: 14px monospace;
+      line-height: 1.6;
+      color: #d2c7ff;
+    }
+    #approve {
+      background: #c7ff90;
+      color: #212047;
+    }
+    footer {
+      margin-top: 20px;
+      font-size: 14px;
+    }
+    @media (max-width: 740px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      body {
+        padding: 15px;
+      }
+      h1 {
+        font-size: 32px;
+      }
+      header {
+        font-size: 19px;
+      }
+    }
+  </style>
+  <header>
+    <b><img src="logo.svg" width="42" />CortexPay</b
+    ><small>● Stellar Testnet</small>
+  </header>
+  <h1>Payment review</h1>
+  <p id="subtitle">
+    Compare a proposed transfer with your limit and recipient list. No funds
+    move.
+  </p>
+  <div class="grid">
+    <section>
+      <form>
+        <label for="recipient">Recipient</label
+        ><select id="recipient">
+          <option>Nova</option>
+          <option>Atlas</option>
+        </select>
+        <div class="row">
+          <div>
+            <label for="amount">Amount · XLM</label
+            ><input
+              id="amount"
+              type="number"
+              min="1"
+              max="1000000"
+              required
+              value="150"
+            />
+          </div>
+          <div>
+            <label for="limit">Limit · XLM</label
+            ><input
+              id="limit"
+              type="number"
+              min="1"
+              max="1000000"
+              required
+              value="100"
+            />
+          </div>
+        </div>
+        <label for="source">Account evidence</label
+        ><select id="source">
+          <option>Snapshot</option>
+          <option>Horizon</option>
+        </select>
+        <button id="run">Run OpenMinion →</button>
+        <p id="status" role="status">Atlas is listed. Nova needs review.</p>
+      </form>
+    </section>
+    <article>
+      <small id="tag">Policy decision</small>
+      <h2 id="decision">Ready to check</h2>
+      <div id="why">A request above the limit is always blocked.</div>
+      <aside>
+        <small>Qwen 2.5 · Local model</small>
+        <div id="comment">
+          Run a check to see the model response. The policy has the final say.
+        </div>
+      </aside>
+      <div id="meta">OpenMinion 0.1.27 · read-only tool</div>
+      <button hidden id="approve">Acknowledge review</button>
+    </article>
+  </div>
+  <div class="row">
+    <h2>Review history</h2>
+    <button id="export" disabled>Download JSON ↓</button>
+  </div>
+  <div id="log"></div>
+  <footer>
+    Demo accounts only · Model responses may be inaccurate ·
+    <a href="https://github.com/Seggy90/cortexpay-agent">Source & setup</a>
+  </footer>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      replay = location.pathname.endsWith("replay.html");
+    let selected,
+      rows = [];
+    async function api(path, data) {
+      const r = await fetch(
+        path,
+        data
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            }
+          : {},
+      );
+      const d = await r.json();
+      if (!r.ok) throw Error(d.error);
+      return d;
+    }
+    function show(r) {
+      selected = r;
+      $("decision").textContent = r.decision;
+      $("decision").style.color = {
+        ALLOW: "#c7ff90",
+        BLOCK: "#ffac98",
+        REVIEW: "#ffda84",
+      }[r.decision];
+      $("tag").textContent =
+        r.recipient + " · " + r.amount + " XLM / " + r.limit + " XLM limit";
+      $("why").textContent = r.reasons.join(" ");
+      const unreliable =
+        /couldn't provide|unverified|withdrawal|amount sent|has been sent|was sent|transferred|payment confirmed/i.test(
+          r.comment,
+        );
+      $("comment").textContent =
+        "aligned" in r
+          ? (r.aligned
+              ? "Model suggestion · " + r.action
+              : "Model suggestion unavailable or mismatched. Check manually.") +
+            (r.closure === "Unverified" ? " · SDK closure unverified" : "")
+          : unreliable
+            ? "Reply flagged for review. This is a proposal only. See raw response in JSON."
+            : r.comment;
+      $("meta").innerText =
+        r.source +
+        " · ledger " +
+        (r.ledger || "unknown") +
+        " · " +
+        r.previous_checks +
+        " prior checks\nOpenMinion " +
+        r.sdk +
+        " · " +
+        r.tool_seconds.length +
+        " tool call(s) · " +
+        r.seconds +
+        " s\n" +
+        r.session +
+        (r.approved ? " · Reviewed" : "");
+      $("approve").hidden =
+        replay || r.decision !== "REVIEW" || !r.ledger || r.approved;
+      $("export").disabled = false;
+    }
+    async function historyList() {
+      rows = await api(replay ? "examples.json" : "/history");
+      $("log").replaceChildren();
+      for (const r of rows) {
+        const b = document.createElement("button");
+        for (const s of [
+          r.recipient + "   /   " + r.amount + " XLM",
+          r.decision + (r.approved ? " ✓" : ""),
+          r.source + " · " + r.seconds + " s",
+        ]) {
+          const t = document.createElement("span");
+          t.textContent = s;
+          b.append(t);
+        }
+        b.onclick = () => show(r);
+        $("log").append(b);
+      }
+      if (rows.length) show(rows[0]);
+    }
+    $("export").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(selected, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      a.download = selected.session + ".json";
+      a.click();
+    };
+    $("approve").onclick = async () => {
+      const id = selected.session;
+      await api("/approve", { session: id });
+      await historyList();
+      show(rows.find((r) => r.session === id));
+    };
+    document.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault();
+      $("run").disabled = true;
+      $("decision").textContent = "Checking…";
+      $("tag").textContent = "Analysis in progress";
+      $("why").textContent = "Inspecting account evidence and spending policy.";
+      $("comment").textContent =
+        "Waiting for the OpenMinion tool and model response.";
+      $("meta").textContent = "Local Qwen 2.5 · Read only";
+      $("approve").hidden = true;
+      $("export").disabled = true;
+      const start = Date.now(),
+        timer = setInterval(
+          () =>
+            ($("run").textContent =
+              "Analyzing · " + Math.floor((Date.now() - start) / 1000) + " s"),
+          500,
+        );
+      $("status").textContent = "Checking policy and running Qwen locally…";
+      try {
+        const r = await api("/run", {
+          amount: +$("amount").value,
+          limit: +$("limit").value,
+          recipient: $("recipient").value,
+          live: $("source").value === "Horizon",
+        });
+        await historyList();
+        show(r);
+        $("status").textContent = "Analysis complete. No payment sent.";
+      } catch (e) {
+        $("status").textContent = e.message;
+      }
+      clearInterval(timer);
+      $("run").textContent = "Run OpenMinion →";
+      $("run").disabled = false;
+    };
+    if (replay) {
+      $("subtitle").textContent =
+        "Recorded OpenMinion runs · Pick a case to inspect its decision and download the evidence.";
+      document.querySelector("section").innerHTML =
+        '<small>Recorded cases</small><h2>Explore the results</h2><p>These are saved local runs. For live inference, follow the setup in GitHub.</p><a href="Demo.mp4">Watch the walkthrough ↗</a>';
+    }
+    historyList();
+  </script>
+</html>

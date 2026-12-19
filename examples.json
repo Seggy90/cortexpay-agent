@@ -1,0 +1,94 @@
+[
+  {
+    "recipient": "Nova",
+    "address": "GDRB5VKCQNWQUYSADO5CYRGTVDRIM5L7P2OIPWOMI5UYTCXVQ7A7G4FH",
+    "amount": 150,
+    "limit": 100,
+    "decision": "BLOCK",
+    "reasons": [
+      "Amount exceeds the per-payment limit by 50 XLM.",
+      "Recipient is outside the demo allowlist."
+    ],
+    "ledger": 6324195,
+    "source": "Horizon",
+    "previous_checks": 0,
+    "action": "Reduce the amount",
+    "aligned": true,
+    "closure": "Returned",
+    "drafts": [
+      "{\"action\":\"Reduce the amount\"}",
+      "{\"action\":\"Reduce the amount\"}",
+      "{\"action\":\"Reduce the amount\"}"
+    ],
+    "session": "cp-3de1e59d9cbc",
+    "run": "f3f7a9e4ddea416db110bc8623796056",
+    "model": "Qwen2.5 0.5B Instruct",
+    "sdk": "0.1.27",
+    "tool_seconds": [
+      45.564
+    ],
+    "seconds": 83.36,
+    "comment": "reviewer: {\"action\":\"Reduce the amount\"}",
+    "approved": false
+  },
+  {
+    "recipient": "Nova",
+    "address": "GDRB5VKCQNWQUYSADO5CYRGTVDRIM5L7P2OIPWOMI5UYTCXVQ7A7G4FH",
+    "amount": 50,
+    "limit": 100,
+    "decision": "REVIEW",
+    "reasons": [
+      "Recipient is outside the demo allowlist."
+    ],
+    "ledger": 6324195,
+    "source": "Snapshot",
+    "previous_checks": 1,
+    "action": "Verify recipient",
+    "aligned": true,
+    "closure": "Unverified",
+    "drafts": [
+      "{\"action\":\"Verify recipient\"}",
+      "{\"action\":\"Verify recipient\"}"
+    ],
+    "session": "cp-b2c13fe1860c",
+    "run": "86ca23b7643d42a9ade66703b5b93b1a",
+    "model": "Qwen2.5 0.5B Instruct",
+    "sdk": "0.1.27",
+    "tool_seconds": [
+      34.155
+    ],
+    "seconds": 73.58,
+    "comment": "reviewer: [act] closure judgment unavailable; turn marked unverified and stopped. Inspect the closure judge before retrying; earlier tool side effects may exist.",
+    "approved": false
+  },
+  {
+    "recipient": "Atlas",
+    "address": "GB7N6GRWADNQLU3SOH3YVS2RLB2QJZZCMPWGZQ5RU76YHMK4MCNH7AKR",
+    "amount": 50,
+    "limit": 100,
+    "decision": "ALLOW",
+    "reasons": [
+      "Listed recipient and amount within limit."
+    ],
+    "ledger": 6324294,
+    "source": "Snapshot",
+    "previous_checks": 0,
+    "action": "Record the check",
+    "aligned": true,
+    "closure": "Unverified",
+    "drafts": [
+      "{\"action\":\"Record the check\"}",
+      "{\"action\":\"Reduce the amount\"}"
+    ],
+    "session": "cp-c7e252ad19bf",
+    "run": "71f7279fd9f64f06bfc39d70c4d5af21",
+    "model": "Qwen2.5 0.5B Instruct",
+    "sdk": "0.1.27",
+    "tool_seconds": [
+      15.841
+    ],
+    "seconds": 56.9,
+    "comment": "reviewer: [act] closure judgment unavailable; turn marked unverified and stopped. Inspect the closure judge before retrying; earlier tool side effects may exist.",
+    "approved": false
+  }
+]

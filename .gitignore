@@ -1,0 +1,10 @@
+.openminion/
+*.db*
+__pycache__/
+.env*
+*.gguf
+.venv/
+*.log
+.models/
+dist/
+.ruff_cache/
