@@ -7,7 +7,16 @@ from urllib.request import Request, urlopen
 
 class Bridge(BaseHTTPRequestHandler):
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        try:
+            self.forward()
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError):
+            self.send_error(502, "Invalid model request or response")
+
+    def forward(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        if not 1 <= length <= 2_000_000:
+            return self.send_error(400, "Invalid body size")
+        body = json.loads(self.rfile.read(length))
         msgs = body["messages"]
         tools = [
             t for t in body.get("tools", []) if t["function"]["name"] == "check_payment"
