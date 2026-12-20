@@ -17,8 +17,8 @@ class ReviewTests(unittest.TestCase):
         self.addCleanup(mock.stop)
         self.addCleanup(self.conn.close)
 
-    def add(self, decision, ledger):
-        data = json.dumps(dict(decision=decision, ledger=ledger))
+    def add(self, decision, ledger, source="Horizon"):
+        data = json.dumps(dict(decision=decision, ledger=ledger, source=source))
         with self.conn:
             self.conn.execute(
                 "INSERT INTO checks(id,report) VALUES(?,?)", (decision, data)
@@ -37,5 +37,10 @@ class ReviewTests(unittest.TestCase):
     def test_once(self):
         self.add("REVIEW", 123)
         approve("REVIEW")
+        with self.assertRaises(ValueError):
+            approve("REVIEW")
+
+    def test_snapshot_not_verified(self):
+        self.add("REVIEW", 123, "Snapshot")
         with self.assertRaises(ValueError):
             approve("REVIEW")
