@@ -296,7 +296,7 @@
         r.session +
         (r.approved ? " · Reviewed" : "");
       $("approve").hidden =
-        replay || r.decision !== "REVIEW" || !r.ledger || r.approved;
+        replay || r.decision !== "REVIEW" || !r.ledger || r.source !== "Horizon" || r.approved;
       $("export").disabled = false;
     }
     async function historyList() {
@@ -330,9 +330,17 @@
     };
     $("approve").onclick = async () => {
       const id = selected.session;
-      await api("/approve", { session: id });
-      await historyList();
-      show(rows.find((r) => r.session === id));
+      $("approve").disabled = true;
+      try {
+        await api("/approve", { session: id });
+        await historyList();
+        const row = rows.find((r) => r.session === id);
+        if (row) show(row);
+      } catch (e) {
+        $("status").textContent = e.message;
+      } finally {
+        $("approve").disabled = false;
+      }
     };
     document.querySelector("form").onsubmit = async (e) => {
       e.preventDefault();
@@ -376,6 +384,6 @@
       document.querySelector("section").innerHTML =
         '<small>Recorded cases</small><h2>Explore the results</h2><p>These are saved local runs. For live inference, follow the setup in GitHub.</p><a href="Demo.mp4">Watch the walkthrough ↗</a>';
     }
-    historyList();
+    historyList().catch(e => { $("status").textContent = "History unavailable: " + e.message; });
   </script>
 </html>
