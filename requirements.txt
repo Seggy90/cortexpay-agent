@@ -19,7 +19,7 @@ markdown-it-py==4.4.0
 MarkupSafe==3.0.4
 mdurl==0.1.2
 openminion==0.1.27
-pillow==12.3.0
+pillow==13.0.0
 platformdirs==4.16.0
 prompt_toolkit==3.0.53
 psutil==7.2.2
