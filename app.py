@@ -41,13 +41,20 @@ class Handler(BaseHTTPRequestHandler):
         ):
             return self.reply({}, 403)
         try:
-            data = json.loads(
-                self.rfile.read(min(int(self.headers["Content-Length"]), 500))
-            )
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= 500:
+                return self.reply({"error": "Invalid body size"}, 400)
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict):
+                raise ValueError("Expected JSON object")
             if self.path == "/approve":
+                if set(data) != {"session"} or not isinstance(data["session"], str):
+                    raise ValueError("Invalid session")
                 approve(data["session"])
                 return self.reply({})
             if self.path == "/run":
+                if set(data) != {"recipient", "amount", "limit", "live"}:
+                    raise ValueError("Invalid request fields")
                 return self.reply(analyze(**data))
             self.reply({}, 404)
         except ValueError as e:
