@@ -25,11 +25,12 @@ def database():
 def analyze(recipient="Nova", amount=150, limit=100, live=False):
     start = time.monotonic()
     sid = "cp-" + uuid.uuid4().hex[:12]
+    report = assess(recipient, amount, limit, live)
     with database() as db:
         prior = db.execute(
             "SELECT count(*) FROM checks WHERE recipient=?", (recipient,)
         ).fetchone()[0]
-    report = assess(recipient, amount, limit, live, prior)
+    report["previous_checks"] = prior
     calls = []
 
     @tool(min_scope="READ_ONLY", idempotent=True)
