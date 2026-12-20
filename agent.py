@@ -4,6 +4,7 @@ import sqlite3
 import time
 import uuid
 from pathlib import Path
+from contextlib import contextmanager, closing
 
 from bridge import local_adapter
 from policy import assess
@@ -12,12 +13,13 @@ os.environ["CORTEXPAY_LOCAL"] = "local"
 from openminion import Agent, __version__, tool
 
 
+@contextmanager
 def database():
-    db = sqlite3.connect("history.db")
-    db.execute(
-        "CREATE TABLE IF NOT EXISTS checks (id TEXT PRIMARY KEY, recipient TEXT, report TEXT, approved INTEGER DEFAULT 0)"
-    )
-    return db
+    with closing(sqlite3.connect("history.db")) as db, db:
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS checks (id TEXT PRIMARY KEY, recipient TEXT, report TEXT, approved INTEGER DEFAULT 0)"
+        )
+        yield db
 
 
 def analyze(recipient="Nova", amount=150, limit=100, live=False):
@@ -98,9 +100,11 @@ def approve(sid):
             not row
             or json.loads(row[0])["decision"] != "REVIEW"
             or not json.loads(row[0])["ledger"]
+            or json.loads(row[0]).get("source") != "Horizon"
         ):
             raise ValueError("Only verified REVIEW cases can be acknowledged once")
-        db.execute("UPDATE checks SET approved=1 WHERE id=?", (sid,))
+        if db.execute("UPDATE checks SET approved=1 WHERE id=? AND approved=0", (sid,)).rowcount != 1:
+            raise ValueError("Review already acknowledged")
 
 
 if __name__ == "__main__":
