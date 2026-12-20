@@ -18,7 +18,7 @@ def evidence(name, live):
             "https://horizon-testnet.stellar.org/accounts/" + address, timeout=6
         ) as response:
             data = json.load(response)
-        if data["account_id"] == address and type(data["last_modified_ledger"]) is int:
+        if data["account_id"] == address and type(data["last_modified_ledger"]) is int and data["last_modified_ledger"] > 0:
             return data["last_modified_ledger"], "Horizon"
     except (OSError, ValueError, KeyError, TypeError):
         pass
@@ -27,7 +27,8 @@ def evidence(name, live):
 
 def assess(name, amount, limit, live=False, prior=0):
     if (
-        name not in ACCOUNTS
+        type(name) is not str
+        or name not in ACCOUNTS
         or type(live) is not bool
         or any(type(v) is not int or not 1 <= v <= 1000000 for v in (amount, limit))
     ):
