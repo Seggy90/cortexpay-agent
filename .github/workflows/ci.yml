@@ -8,15 +8,28 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
+      - uses: actions/checkout@v4
+        with:
+          repository: openminion/openminion
+          ref: 0bdf9fc8768e578a6b8394cae791bd13e4bdc7f9
+          path: upstream-sdk
+          persist-credentials: false
+      - run: python scripts/patch_sdk.py upstream-sdk
+      - run: |
+          grep -v '^openminion==' requirements.txt > "$RUNNER_TEMP/runtime.txt"
+          python -m pip install -r "$RUNNER_TEMP/runtime.txt" ./upstream-sdk
       - run: python -m pip check
-      - run: python -m unittest discover -v
+      - run: |
+          python -c "from PIL import Image; from openminion import Agent, tool; import PIL; assert PIL.__version__ == '13.0.0'; Image.new('RGB',(8,8)).save('/tmp/pillow-smoke.png'); Image.open('/tmp/pillow-smoke.png').verify()"
+      - run: python -m unittest discover -s . -p 'test_*.py' -v
       - run: python -m compileall -q app.py agent.py bridge.py policy.py
-      - run: python -m pip install pip-audit
-      - run: pip-audit -r requirements.txt
+      - run: |
+          python -m pip freeze > "$RUNNER_TEMP/installed.txt"
+          python -m pip install pip-audit
+          pip-audit --strict
