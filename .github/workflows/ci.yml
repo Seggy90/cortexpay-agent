@@ -1,35 +1,85 @@
 name: CortexPay CI
 on:
   push:
-    branches: ['fix/**']
+    branches: ['fix/security-stability']
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  NO_PROXY: '127.0.0.1,localhost'
+  no_proxy: '127.0.0.1,localhost'
 jobs:
   test:
+    if: github.ref == 'refs/heads/fix/security-stability'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6, Node 24
         with:
           python-version: '3.12'
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           repository: openminion/openminion
           ref: 0bdf9fc8768e578a6b8394cae791bd13e4bdc7f9
           path: upstream-sdk
           persist-credentials: false
       - run: python scripts/patch_sdk.py upstream-sdk
-      - run: |
+      - name: Install and verify runtime
+        id: runtime
+        run: |
           grep -v '^openminion==' requirements.txt > "$RUNNER_TEMP/runtime.txt"
           python -m pip install -r "$RUNNER_TEMP/runtime.txt" ./upstream-sdk
-      - run: python -m pip check
+          python -m pip check
       - run: |
           python -c "from PIL import Image; from openminion import Agent, tool; import PIL; assert PIL.__version__ == '13.0.0'; Image.new('RGB',(8,8)).save('/tmp/pillow-smoke.png'); Image.open('/tmp/pillow-smoke.png').verify()"
       - run: python -m unittest discover -s . -p 'test_*.py' -v
-      - run: python -m compileall -q app.py agent.py bridge.py policy.py
-      - run: |
+      - run: python -m compileall -q app.py agent.py bridge.py policy.py scripts/security_checks.py
+      - name: Install audit and browser tooling
+        id: tooling
+        run: |
+          python -m pip install pip-audit playwright==1.65.3
+          python -m pip check
           python -m pip freeze > "$RUNNER_TEMP/installed.txt"
-          python -m pip install pip-audit
           pip-audit --strict
+          python -m playwright install --with-deps chromium
+      - name: Stellar Testnet read-only
+        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
+        run: python scripts/security_checks.py stellar
+      - name: Actual OpenMinion model and Playwright
+        if: ${{ !cancelled() && steps.tooling.outcome == 'success' }}
+        run: |
+          bash start-model.sh > "$RUNNER_TEMP/model.log" 2>&1 &
+          model_pid=$!
+          trap 'kill "$model_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 180); do
+            if curl --max-time 3 -fsS http://127.0.0.1:8181/health > /dev/null 2>&1; then ready=1; break; fi
+            if ! kill -0 "$model_pid" 2>/dev/null; then break; fi
+            sleep 5
+          done
+          if [ "$ready" != 1 ]; then
+            tail -n 30 "$RUNNER_TEMP/model.log"
+            exit 1
+          fi
+          rc=0
+          python scripts/security_checks.py integration || rc=1
+          python scripts/security_checks.py browser || rc=1
+          exit "$rc"
+  credentials:
+    if: github.ref == 'refs/heads/fix/security-stability'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan branch history and checked-out files for credentials
+        run: |
+          image=ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          docker pull "$image"
+          docker run --rm --network none -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo "$image" git --redact=100 --log-opts=HEAD /repo
+          docker run --rm --network none -v "$PWD:/repo:ro" "$image" dir --redact=100 /repo
