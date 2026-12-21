@@ -23,3 +23,13 @@ class Checks(unittest.TestCase):
         for x in (True, 0, -2, 2.5, "5", 1000001):
             with self.assertRaises(ValueError):
                 assess("Atlas", x, 100)
+
+    @patch("policy.urlopen")
+    def test_unusable_evidence_requires_review(self, request):
+        from http.client import IncompleteRead
+        response = request.return_value.__enter__.return_value
+        response.read.side_effect = [b"x" * 262145, b"invalid", IncompleteRead(b"")]
+        for _ in range(3):
+            result = assess("Atlas", 1, 100, True)
+            self.assertEqual((result["source"], result["decision"]), ("Unavailable", "REVIEW"))
+            response.read.assert_called_with(262145)

@@ -1,7 +1,16 @@
 """Read-only Stellar Testnet evidence and policy. All amounts are integer XLM."""
 
 import json
-from urllib.request import urlopen
+from http.client import HTTPException
+from urllib.request import HTTPRedirectHandler, build_opener
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+urlopen = build_opener(NoRedirect()).open
 
 ACCOUNTS = {
     "Atlas": ("GB7N6GRWADNQLU3SOH3YVS2RLB2QJZZCMPWGZQ5RU76YHMK4MCNH7AKR", 6324294),
@@ -17,10 +26,13 @@ def evidence(name, live):
         with urlopen(
             "https://horizon-testnet.stellar.org/accounts/" + address, timeout=6
         ) as response:
-            data = json.load(response)
+            raw = response.read(262145)
+            if len(raw) > 262144:
+                return None, "Unavailable"
+            data = json.loads(raw.decode("utf-8"))
         if data["account_id"] == address and type(data["last_modified_ledger"]) is int and data["last_modified_ledger"] > 0:
             return data["last_modified_ledger"], "Horizon"
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, HTTPException, ValueError, KeyError, TypeError, RecursionError):
         pass
     return None, "Unavailable"
 

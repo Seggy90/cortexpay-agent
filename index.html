@@ -241,6 +241,13 @@
       replay = location.pathname.endsWith("replay.html");
     let selected,
       rows = [];
+    let busy = false;
+    function setBusy(value) {
+      busy = value;
+      $("run").disabled = value;
+      $("approve").disabled = value;
+      $("log").inert = value;
+    }
     async function api(path, data) {
       const r = await fetch(
         path,
@@ -299,7 +306,7 @@
         replay || r.decision !== "REVIEW" || !r.ledger || r.source !== "Horizon" || r.approved;
       $("export").disabled = false;
     }
-    async function historyList() {
+    async function historyList(selectFirst = true) {
       rows = await api(replay ? "examples.json" : "/history");
       $("log").replaceChildren();
       for (const r of rows) {
@@ -316,7 +323,7 @@
         b.onclick = () => show(r);
         $("log").append(b);
       }
-      if (rows.length) show(rows[0]);
+      if (selectFirst && !busy && rows.length) show(rows[0]);
     }
     $("export").onclick = () => {
       const a = document.createElement("a");
@@ -329,22 +336,27 @@
       a.click();
     };
     $("approve").onclick = async () => {
+      if (busy || !selected) return;
       const id = selected.session;
-      $("approve").disabled = true;
+      setBusy(true);
       try {
         await api("/approve", { session: id });
-        await historyList();
-        const row = rows.find((r) => r.session === id);
-        if (row) show(row);
+        show({ ...selected, approved: true });
+        $("status").textContent = "Review acknowledged. No payment sent.";
+        await historyList(false).catch(() => {
+          $("status").textContent = "Review acknowledged. Reload to refresh history.";
+        });
       } catch (e) {
         $("status").textContent = e.message;
       } finally {
-        $("approve").disabled = false;
+        setBusy(false);
       }
     };
     document.querySelector("form").onsubmit = async (e) => {
       e.preventDefault();
-      $("run").disabled = true;
+      if (busy) return;
+      setBusy(true);
+      selected = null;
       $("decision").textContent = "Checking…";
       $("tag").textContent = "Analysis in progress";
       $("why").textContent = "Inspecting account evidence and spending policy.";
@@ -368,15 +380,21 @@
           recipient: $("recipient").value,
           live: $("source").value === "Horizon",
         });
-        await historyList();
         show(r);
         $("status").textContent = "Analysis complete. No payment sent.";
+        await historyList(false).catch(() => {
+          $("status").textContent = "Analysis complete. Reload to refresh history.";
+        });
       } catch (e) {
+        $("decision").textContent = "Analysis failed";
+        $("tag").textContent = "No decision";
+        $("why").textContent = "No payment sent.";
+        $("comment").textContent = "No model result available.";
         $("status").textContent = e.message;
       }
       clearInterval(timer);
       $("run").textContent = "Run OpenMinion →";
-      $("run").disabled = false;
+      setBusy(false);
     };
     if (replay) {
       $("subtitle").textContent =
@@ -384,6 +402,8 @@
       document.querySelector("section").innerHTML =
         '<small>Recorded cases</small><h2>Explore the results</h2><p>These are saved local runs. For live inference, follow the setup in GitHub.</p><a href="Demo.mp4">Watch the walkthrough ↗</a>';
     }
-    historyList().catch(e => { $("status").textContent = "History unavailable: " + e.message; });
+    historyList().catch(() => {
+      if (!busy && !selected) (replay ? $("why") : $("status")).textContent = "History unavailable.";
+    });
   </script>
 </html>

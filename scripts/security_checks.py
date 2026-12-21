@@ -102,6 +102,18 @@ def browser():
                     page.locator("#export").click()
                 exported = json.loads(Path(download.value.path()).read_text())
                 assert exported["decision"] == "BLOCK" and exported["tool_seconds"]
+                # Exercise failure recovery independently of model availability.
+                page.route("**/run", lambda route: route.fulfill(
+                    status=503, json={"error": "Service unavailable"}))
+                page.locator("#run").click()
+                expect(page.locator("#decision")).to_have_text("Analysis failed")
+                expect(page.locator("#export")).to_be_disabled()
+                expect(page.locator("#approve")).to_be_hidden()
+                expect(page.locator("#run")).to_be_enabled()
+                page.locator("#log button").first.click()
+                expect(page.locator("#decision")).to_have_text("BLOCK")
+                expect(page.locator("#export")).to_be_enabled()
+                print("Chromium: failure state and history recovery verified")
                 assert not errors, errors
                 chromium.close()
         finally:
